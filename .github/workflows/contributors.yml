@@ -41,7 +41,9 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
-    secrets: inherit
+    secrets:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      SLACK_OSS_WEBHOOK_URL: ${{ secrets.SLACK_OSS_WEBHOOK_URL }}
 
   issue-welcome:
     if: github.event_name == 'issues'
@@ -61,7 +63,9 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
-    secrets: inherit
+    secrets:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      SLACK_OSS_WEBHOOK_URL: ${{ secrets.SLACK_OSS_WEBHOOK_URL }}
 
   approve-issue:
     if: github.event_name == 'issue_comment' && !github.event.issue.pull_request && startsWith(github.event.comment.body, '/approved')
@@ -109,4 +113,5 @@ jobs:
     permissions:
       contents: write
       pull-requests: read
-    secrets: inherit
+    secrets:
+      DISCORD_RELEASE_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASE_WEBHOOK_URL }}
