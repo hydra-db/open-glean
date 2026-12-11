@@ -11,6 +11,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { assertPublicHost, fetchPinned } from "@/lib/safeFetch";
+import { decodeEntities } from "@/lib/htmlEntities";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,16 +20,6 @@ const TIMEOUT_MS = 10_000;
 const MAX_TEXT = 200_000;
 
 const UA = "Mozilla/5.0 (compatible; OpenGlean/1.0)";
-
-function decodeEntities(s: string): string {
-  return s
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, " ");
-}
 
 /**
  * Largest input the tag-stripping regexes will read.
