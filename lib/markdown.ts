@@ -99,14 +99,21 @@ export function markdownToHtml(text: string): string {
 
     const ul = line.match(/^\s*[-*]\s+(.*)$/);
     const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
-    if (ul && !list) list = { type: "ul", items: [] };
-    else if (ol && !list) list = { type: "ol", items: [] };
-
-    if (ul && list?.type === "ul") {
+    if (ul) {
+      // A list of the other type that ends right here (no blank line between
+      // them) starts a fresh list instead of falling through to a paragraph.
+      if (list?.type !== "ul") {
+        flushList();
+        list = { type: "ul", items: [] };
+      }
       list.items.push(ul[1]!);
       continue;
     }
-    if (ol && list?.type === "ol") {
+    if (ol) {
+      if (list?.type !== "ol") {
+        flushList();
+        list = { type: "ol", items: [] };
+      }
       list.items.push(ol[1]!);
       continue;
     }
