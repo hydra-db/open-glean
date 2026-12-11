@@ -19,7 +19,7 @@
  * uses. A test can never pass against a stale copy of the escaping logic.
  */
 import { describe, expect, it } from "vitest";
-import { inlineMarkdown } from "./markdown";
+import { inlineMarkdown, markdownToHtml } from "./markdown";
 
 /** Tags the renderer is allowed to emit. Anything else is an injection. */
 const ALLOWED_TAG = /^\/?(?:code|strong|em|a)\b/i;
@@ -72,5 +72,42 @@ describe("inlineMarkdown", () => {
 
   it("escapes before transforming, so raw markup never survives", () => {
     expect(inlineMarkdown("<b>x</b>")).toBe("&lt;b&gt;x&lt;/b&gt;");
+  });
+});
+
+describe("markdownToHtml lists", () => {
+  it("renders an ordered list right after an unordered list as its own <ol>", () => {
+    const html = markdownToHtml("- a\n- b\n1. one\n2. two");
+
+    expect(html).toContain("<ul");
+    expect(html).toContain("<ol");
+    expect(html).toContain("<li>one</li>");
+    expect(html).toContain("<li>two</li>");
+
+    // the ordered items must not leak out as paragraphs
+    expect(html).not.toContain("<p>1. one</p>");
+    expect(html).not.toContain("<p>2. two</p>");
+
+    // the ol opens only after the ul has closed
+    expect(html.indexOf("</ul>")).toBeLessThan(html.indexOf("<ol"));
+  });
+
+  it("switches the other way too: a bullet list right after a numbered one", () => {
+    const html = markdownToHtml("1. one\n2. two\n- a\n- b");
+
+    expect(html).not.toContain("<p>- a</p>");
+    expect(html.indexOf("</ol>")).toBeLessThan(html.indexOf("<ul"));
+    expect(html).toContain("<li>a</li>");
+  });
+
+  it("still groups a single list and keeps blank-line-separated lists working", () => {
+    const one = markdownToHtml("- a\n- b");
+    expect((one.match(/<ul/g) ?? []).length).toBe(1);
+    expect(one).toContain("<li>a</li>");
+    expect(one).toContain("<li>b</li>");
+
+    const separated = markdownToHtml("- a\n\n1. one");
+    expect(separated).toContain("<ul");
+    expect(separated).toContain("<ol");
   });
 });
