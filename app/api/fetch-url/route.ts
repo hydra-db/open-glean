@@ -69,18 +69,24 @@ export function stripTagPair(html: string, tag: string): string {
     const start = findOpener(hay, open, i);
     if (start < 0) return out + html.slice(i);
     out += html.slice(i, start);
-    const closeStart = hay.indexOf(closePrefix, start);
-    if (closeStart < 0) return out; // unterminated: drop the remainder
-    // Accept `</tag>` and `</tag >` and `</tag\n>`: skip whitespace to the `>`.
-    let j = closeStart + closePrefix.length;
-    while (j < hay.length && /\s/.test(hay[j]!)) j++;
-    if (hay[j] !== ">") {
-      // A closer prefix that is not really a closing tag, e.g. `</scripting`.
-      i = closeStart + closePrefix.length;
-      continue;
+    // A rejected prefix such as `</scripting` is not this opener's closer.
+    // Keep scanning from there. Restarting the opener search would emit the
+    // rest of the block as page text.
+    let from = start;
+    for (;;) {
+      const closeStart = hay.indexOf(closePrefix, from);
+      if (closeStart < 0) return out; // unterminated: drop the remainder
+      // Accept `</tag>` and `</tag >` and `</tag\n>`: skip whitespace to the `>`.
+      let j = closeStart + closePrefix.length;
+      while (j < hay.length && /\s/.test(hay[j]!)) j++;
+      if (hay[j] !== ">") {
+        from = j;
+        continue;
+      }
+      i = j + 1;
+      out += " ";
+      break;
     }
-    i = j + 1;
-    out += " ";
   }
 }
 

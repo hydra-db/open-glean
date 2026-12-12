@@ -86,3 +86,38 @@ describe("stripTagPair — does not over-strip", () => {
     expect(stripTagPair("a<script>x</script>b", "script")).toBe("a b");
   });
 });
+
+describe("stripTagPair — bogus closer inside a real block", () => {
+  it("skips a malformed closing tag and strips through the real closer", () => {
+    // </scripting> shares the </script prefix but is not a closer. The body
+    // after it must not leak into the extracted text.
+    expect(stripTagPair("<script>EVIL1</scripting>EVIL2</script>keep", "script")).toBe(
+      " keep",
+    );
+  });
+
+  it("still removes a block that ends with a valid closing tag", () => {
+    expect(stripTagPair("before<script>secret</script>after", "script")).toBe(
+      "before after",
+    );
+  });
+
+  it("strips every script block when one contains a malformed closer", () => {
+    expect(
+      stripTagPair(
+        "a<script>one</script>b<script>EVIL</scripting>LEAK</script>c<script>three</script>d",
+        "script",
+      ),
+    ).toBe("a b c d");
+  });
+
+  it("skips a malformed style closer the same way", () => {
+    expect(stripTagPair("<style>EVIL1</stylesheet>EVIL2</style>keep", "style")).toBe(
+      " keep",
+    );
+  });
+
+  it("drops the remainder when a malformed closer is never followed by a real one", () => {
+    expect(stripTagPair("keep<script>EVIL</scripting>still script", "script")).toBe("keep");
+  });
+});
