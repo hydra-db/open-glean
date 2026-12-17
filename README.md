@@ -46,7 +46,9 @@ and asks for one.
 Open http://localhost:3000, then:
 
 1. **Connect**: paste your Hydra DB API key (create one at
-   [app.hydradb.com/keys](https://app.hydradb.com)) and pick a database.
+   [app.hydradb.com/keys](https://app.hydradb.com)) and pick a database. No
+   account yet? `npx -y @hydradb/setup@latest init -y --agent generic --claimable`
+   creates a claimable database and writes its key to the env file.
 2. **Add a model**: in Settings, paste an OpenRouter (or other OpenAI-compatible)
    key and pick a model. It only writes answers; search works without it.
 3. **Ask away**, or add context first from the Context page (files, notes, URLs).
