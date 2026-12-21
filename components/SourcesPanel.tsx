@@ -11,9 +11,9 @@
  *    /context/inspect — the chunk's source id derives from chunk id:
  *    source_id + "_chunk_" + index) and an "Open original" link when the
  *    backend returns a presigned URL.
- *  - Web-search citations render as cards too (globe + hostname + [W#]).
+ *  - Web cards continue the numbering of the retrieved sources.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildCitationIndex } from "@/lib/citations";
 import { readableBody } from "@/lib/readableBody";
 import { cn, truncate } from "@/lib/utils";
@@ -137,6 +137,7 @@ export default function SourcesPanel({
   onFocusHandled?: () => void;
 }) {
   const hydra = useHydra();
+  const panelRef = useRef<HTMLDivElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(defaultOpen);
   // The source cards are collapsed under the header by default, and shown when
   // the user clicks it. A clicked citation also expands them so the card exists.
@@ -213,7 +214,7 @@ export default function SourcesPanel({
       // inline limit exist only in the drawer, so pick the last visible match
       // rather than the first, which would be a non-existent inline card.
       const matches = Array.from(
-        document.querySelectorAll<HTMLElement>(`[data-source-ref="${focusRef}"]`),
+        panelRef.current?.querySelectorAll<HTMLElement>(`[data-source-ref="${focusRef}"]`) ?? [],
       ).filter((el) => el.offsetParent !== null);
       const card = matches[matches.length - 1] ?? null;
       card?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -351,7 +352,7 @@ export default function SourcesPanel({
   const hiddenCount = total - inlineGroups.length - inlineWeb.length;
 
   return (
-    <div className={cn("w-full", className)}>
+    <div ref={panelRef} className={cn("w-full", className)}>
       {/* Header — click to show or hide the source cards. */}
       <button
         type="button"
@@ -419,6 +420,7 @@ export default function SourcesPanel({
                 <button
                   key={g.key}
                   type="button"
+                  data-source-ref={g.ref}
                   onClick={() => {
                     setDrawerOpen(false);
                     void openPreview(g);
@@ -443,6 +445,7 @@ export default function SourcesPanel({
                 <button
                   key={w.ref}
                   type="button"
+                  data-source-ref={w.ref}
                   onClick={() => {
                     setDrawerOpen(false);
                     openExternal(w.url);
