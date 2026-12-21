@@ -70,14 +70,6 @@ function uid(): string {
     : `m-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/**
- * How many citations an answer has, which is the highest `[n]` that can
- * resolve. Uses the same index as the prompt and the panel.
- */
-function citationCount(m: ChatMessage): number {
-  return buildCitationIndex(m.sources ?? [], m.webCitations ?? []).maxRef;
-}
-
 function lastAssistantContent(messages: ChatMessage[]): string {
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i]!;
@@ -100,18 +92,17 @@ function lastAssistantContent(messages: ChatMessage[]): string {
  * back out of it.
  */
 function Markdown({
-  text,
-  maxRef = 0,
+  message,
   onCite,
 }: {
-  text: string;
-  maxRef?: number;
+  message: ChatMessage;
   onCite?: (ref: number) => void;
 }) {
-  const html = useMemo(
-    () => linkCitations(markdownToHtml(text), maxRef),
-    [text, maxRef],
-  );
+  const { content, sources, webCitations } = message;
+  const html = useMemo(() => {
+    const { maxRef, webOffset } = buildCitationIndex(sources ?? [], webCitations ?? []);
+    return linkCitations(markdownToHtml(content), maxRef, webOffset);
+  }, [content, sources, webCitations]);
   const handleClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       const target = (e.target as HTMLElement).closest("[data-cite]");
@@ -493,9 +484,7 @@ function ChatClient({ id }: { id: string }) {
               : undefined,
           onChunks: (ch) =>
             storeRef.current.updateMessage(conv.id, asstId, { sources: ch }),
-          // Web citations are additive: the answer cites Hydra chunks as [1],
-          // [2] and web results as [Web 1], so clearing `sources` here would
-          // strip the panel the numbered citations resolve against.
+          // Web cards continue the numbering of the Hydra sources.
           onWebSources: (citations) =>
             storeRef.current.updateMessage(conv.id, asstId, { webCitations: citations }),
           onDelta: (d) => {
@@ -876,8 +865,7 @@ function ChatClient({ id }: { id: string }) {
                       {m.status === "error" ? (
                         <div className="space-y-2">
                           <Markdown
-                            text={m.content}
-                            maxRef={citationCount(m)}
+                            message={m}
                             onCite={(ref) => setCiteFocus({ messageId: m.id, ref })}
                           />
                           <p className="flex items-start gap-1.5 rounded-sm border border-bad/30 bg-bad-fill px-2.5 py-1.5 text-[12px] text-bad">
@@ -890,8 +878,7 @@ function ChatClient({ id }: { id: string }) {
                       ) : (
                         <>
                           <Markdown
-                            text={m.content}
-                            maxRef={citationCount(m)}
+                            message={m}
                             onCite={(ref) => setCiteFocus({ messageId: m.id, ref })}
                           />
                           {m.status === "streaming" ? (
