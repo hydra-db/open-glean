@@ -31,6 +31,8 @@ export interface CitationEntry {
 
 export interface CitationIndex {
   entries: CitationEntry[];
+  /** Number of distinct Hydra sources before the first web result. */
+  webOffset: number;
   /** Highest valid reference. A marker above this cannot resolve. */
   maxRef: number;
 }
@@ -113,7 +115,7 @@ export function buildCitationIndex(
     });
   });
 
-  return { entries, maxRef: entries.length };
+  return { entries, webOffset: map.size, maxRef: entries.length };
 }
 
 /**

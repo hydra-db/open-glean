@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { buildCitationIndex, renderContext } from "@/lib/citations";
 import { linkCitations } from "@/lib/citationMarkup";
+import { buildLlmMessages } from "@/lib/qa";
 import type { SearchChunk } from "@/lib/types";
 
 const c = (id: string, body: string) =>
@@ -30,5 +31,30 @@ describe("C1 acceptance", () => {
   it("an over-cited number stays inert rather than linking to nothing", () => {
     const index = buildCitationIndex([c("a","x")], []);
     expect(linkCitations("claim [5]", index.maxRef)).not.toContain("data-cite");
+  });
+
+  it("gives new and saved web citations the same number after grouping sources", () => {
+    const chunks = [c("a", "first"), c("a", "second"), c("b", "third")];
+    const web = { url: "https://example.org" };
+    const index = buildCitationIndex(chunks, [web, web]);
+    const [prompt] = buildLlmMessages(
+      { query: "What changed?", webSearch: true }, { theme: "dark" }, chunks, [],
+    );
+    expect(prompt.content).toContain("web results as [3], [4]");
+    expect(prompt.content).not.toContain("[Web ");
+    expect(index.webOffset).toBe(2);
+    expect(index.maxRef).toBe(3);
+    const link = (text: string) => linkCitations(text, index.maxRef, index.webOffset);
+    expect(link("[1] [Web 1]")).toBe(link("[1] [3]"));
+    expect(link("[Web 1]")).toContain('data-cite="3"');
+    expect(link("[Web 0] [Web 2]")).toBe("[Web 0] [Web 2]");
+  });
+
+  it("starts web citations at one when there are no Hydra sources", () => {
+    const [prompt] = buildLlmMessages(
+      { query: "What changed?", webSearch: true }, { theme: "dark" }, [], [],
+    );
+    expect(prompt.content).toContain("web results as [1], [2]");
+    expect(linkCitations("[Web 1]", 1, 0)).toBe(linkCitations("[1]", 1));
   });
 });

@@ -45,6 +45,11 @@ describe("XSS after citation linking", () => {
   it("still links legitimate citations", () => {
     expect(render("see [1] and [2]")).toContain('data-cite="1"');
   });
+  it("only interpolates the resolved number for a saved web citation", () => {
+    const html = linkCitations(inlineMarkdown('[Web 1" onerror="x] [Web 1]'), 3, 2);
+    expect(unsafe(html)).toEqual([]);
+    expect(html.match(/data-cite="\d+"/g)).toEqual(['data-cite="3"']);
+  });
   it("still renders normal markdown", () => {
     const out = render("**a** [x](https://b) `c`");
     expect(out).toContain("<strong>a</strong>");
