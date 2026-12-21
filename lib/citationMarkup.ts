@@ -1,5 +1,5 @@
 /**
- * Turn `[n]` markers in a rendered answer into clickable citations.
+ * Turn `[n]` and older `[Web n]` markers into clickable citations.
  *
  * SECURITY. This runs inside the pipeline that feeds `dangerouslySetInnerHTML`,
  * on text that `escapeHtml` already processed. Two properties keep it safe, and
@@ -21,8 +21,9 @@ const CITE_CLS =
 /**
  * @param html   answer HTML, already escaped and inline-rendered
  * @param maxRef highest citation number that has a card
+ * @param webOffset number of Hydra cards, defaulting to no web results
  */
-export function linkCitations(html: string, maxRef: number): string {
+export function linkCitations(html: string, maxRef: number, webOffset = maxRef): string {
   if (maxRef < 1) return html;
 
   // Split on tags so replacement only touches text nodes, and track which
@@ -48,8 +49,10 @@ export function linkCitations(html: string, maxRef: number): string {
         return segment;
       }
       if (depth > 0) return segment;
-      return segment.replace(/\[(\d{1,3})\]/g, (whole, digits: string) => {
-        const ref = Number(digits);
+      return segment.replace(/\[(Web )?(\d{1,3})\]/g, (whole, web, digits: string) => {
+        const n = Number(digits);
+        if (n < 1) return whole;
+        const ref = web ? webOffset + n : n;
         if (!Number.isInteger(ref) || ref < 1 || ref > maxRef) return whole;
         // `ref` is a validated integer, so this attribute cannot carry
         // attacker input.

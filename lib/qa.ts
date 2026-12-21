@@ -294,7 +294,7 @@ export interface RunQaResult {
   requestId?: string;
 }
 
-function buildLlmMessages(
+export function buildLlmMessages(
   opts: Pick<RunQaOpts, "query" | "conversationId" | "webSearch">,
   config: AppConfig,
   chunks: SearchChunk[],
@@ -307,13 +307,14 @@ function buildLlmMessages(
       content: `Personalisation instructions from the user: ${config.instructions.trim()}`,
     });
   }
-  const context = chunksToContext(chunks).slice(0, MAX_CONTEXT_CHARS);
+  const index = buildCitationIndex(chunks);
+  const context = renderContext(index).slice(0, MAX_CONTEXT_CHARS);
   const webSearch = Boolean(opts.webSearch);
   const prompt = webSearch
     ? [
         "You are Open Glean, a personal second-brain assistant.",
         "Answer using the retrieved context below AND the live web results from the web-search tool.",
-        "Cite retrieved context inline as [1], [2], … and web results as [Web 1], [Web 2], ….",
+        `Cite context entries by their numbers. Cite web results as [${index.webOffset + 1}], [${index.webOffset + 2}], … in the same sequence.`,
         "If the retrieved context is empty, rely on the web-search results.",
         "Use short paragraphs and light markdown.",
         context

@@ -37,6 +37,20 @@ describe("linkCitations", () => {
     expect(linkCitations("nothing [0] here", 3)).not.toContain("data-cite");
   });
 
+  it("links later web results without renumbering ordinary citations", () => {
+    expect(linkCitations("[2] [Web 2]", 4, 2)).toBe(linkCitations("[2] [4]", 4));
+  });
+
+  it("does not point a web marker at a Hydra card while web results are pending", () => {
+    expect(linkCitations("[Web 1]", 2, 2)).toBe("[Web 1]");
+    expect(linkCitations("[Web 1]", 2)).toBe("[Web 1]");
+  });
+
+  it("leaves web markers inside code, links and buttons alone", () => {
+    const html = '<code>[Web 1]</code><a href="/docs">[Web 1]</a><button>[Web 1]</button>';
+    expect(linkCitations(html, 3, 2)).toBe(html);
+  });
+
   it("does not touch a markdown link that was already rendered", () => {
     // By this point inlineMarkdown has produced an anchor; the [n] rule must
     // not reach inside it and nest an element in its text.
