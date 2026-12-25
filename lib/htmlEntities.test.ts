@@ -23,6 +23,12 @@ describe("decodeEntities", () => {
     expect(decodeEntities("a&#160;b&#xA0;c")).toBe("a b c");
   });
 
+  it("reads references 128 to 159 as windows-1252, like browsers do", () => {
+    expect(decodeEntities("It&#146;s &#128;5")).toBe("It’s €5");
+    expect(decodeEntities("It&#x92;s &#x80;5")).toBe("It’s €5");
+    expect(decodeEntities("&#159;")).toBe("Ÿ"); // last code in the range
+  });
+
   it("decodes each reference only once", () => {
     expect(decodeEntities("&amp;#39;")).toBe("&#39;");
     expect(decodeEntities("&amp;#x2019;")).toBe("&#x2019;");
